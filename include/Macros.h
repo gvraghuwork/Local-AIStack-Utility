@@ -51,8 +51,9 @@ using json = nlohmann::json;
 
 #define IDM_CONFIG_APP        4001
 #define IDM_CONFIG_SERVER     4002
-#define IDM_HELP              4003
-#define IDM_ABOUT             4004
+#define IDM_SETUP             4003
+#define IDM_HELP              4004
+#define IDM_ABOUT             4005
 
 extern HINSTANCE g_hInstance;
 extern HWND g_hWnd;

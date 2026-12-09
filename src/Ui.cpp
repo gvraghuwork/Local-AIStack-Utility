@@ -175,6 +175,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 AppendMenu(hSysMenu, MF_SEPARATOR, 0, nullptr);
                 AppendMenu(hSysMenu, MF_STRING, IDM_CONFIG_APP, L"Config App");
                 AppendMenu(hSysMenu, MF_STRING, IDM_CONFIG_SERVER, L"Config Llama-Swap Server");
+                AppendMenu(hSysMenu, MF_STRING, IDM_SETUP, L"Setup Local AI Stack");
                 AppendMenu(hSysMenu, MF_STRING, IDM_HELP, L"Help");
                 AppendMenu(hSysMenu, MF_STRING, IDM_ABOUT, L"About");
             }
@@ -321,15 +322,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
             case IDM_CONFIG_SERVER:
                 OpenConfigFile(L"config.yaml");
                 break;
+            case IDM_SETUP:
+                ShellExecuteW(nullptr, L"open", L"https://github.com/gvraghuwork/Local-AIStack-Utility/blob/main/Installation.md", nullptr, nullptr, SW_SHOWNORMAL);
+                break;
             case IDM_HELP:
-                MessageBoxW(hWnd,
-                    L"Local AI Stack Utility - Help\n\n"
-                    L"Click the title bar icon to open the menu:\n"
-                    L"1. Config App - Open the application configuration file.\n"
-                    L"2. Config Llama-Swap Server - Open the server configuration file.\n"
-                    L"3. Help - Show this help message.\n"
-                    L"4. About - Show author, version, and date information.",
-                    L"Help - Local AI Stack Utility", MB_OK | MB_ICONINFORMATION);
+                ShellExecuteW(nullptr, L"open", L"https://github.com/gvraghuwork/Local-AIStack-Utility/blob/main/ReadMe.md", nullptr, nullptr, SW_SHOWNORMAL);
                 break;
             case IDM_ABOUT:
                 {
