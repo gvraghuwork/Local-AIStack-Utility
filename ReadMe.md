@@ -9,16 +9,55 @@
 
 ## Overview
 
-Local AI Stack Utility is a Windows desktop application that launches and manages four local AI services from a single window:
+### What It Is
+
+Local AI Stack Utility is a Windows desktop application that launches and manages a complete, offline-first local AI stack from a single window. Every service it controls exposes an OpenAI-compatible API, so browsers, VS Code extensions, CLI coding agents, and Open WebUI can all talk to the same local models. All telemetry is disabled, and nothing leaves your machine.
+
+The application runs in the system tray and exposes each service through dedicated Start/Stop buttons with live LED status indicators.
+
+### Services
 
 | # | Service | Default Port | Description |
 |---|---------|--------------|-------------|
-| 1 | llama-swap | 8100 | LLM inference server to launch various text and vision models with context-window model swapping (Gemma, Qwen, etc.).  The server can be accessed in browser from http://localhost:8100  has chat interface|
-| 2 | Open WebUI | 8200 |  a user-friendly, browser-based interface for interacting with large language models. It supports completely offline operation with local models, while also connecting to remote cloud models via OpenAI-compatible APIs. Built for privacy and customization, it features built-in Retrieval-Augmented Generation (RAG), Python tool extensions, and multi-user access controls |
-| 3 | Whisper | 8101 | Speech-to-text (STT) transcription server |
-| 4 | TTS (Piper) | 8102 | Text-to-speech server supporting English and Telugu voices |
+| 1 | llama-swap | 8100 | Core model router and VRAM manager. Launches and hot-swaps between text/chat, vision, embedding, and diffusion runners on demand, exposing one OpenAI-compatible endpoint at `http://localhost:8100` (bound to 127.0.0.1, with a built-in chat interface). |
+| 2 | Open WebUI | 8200 | Browser-based chat interface for the local models. Supports completely offline operation, built-in Retrieval-Augmented Generation (RAG), Python tool extensions, voice input/output, and image generation. Serves on 0.0.0.0 for authenticated LAN access. |
+| 3 | Whisper | 8101 | Speech-to-text (STT) transcription server (standalone native C++ server, 0 VRAM impact). |
+| 4 | TTS (Piper) | 8102 | Text-to-speech server embedded in the utility, supporting English and Telugu voices with automatic language detection. |
 
-The application runs in the system tray and exposes each service through dedicated Start/Stop buttons.
+### Model Runners (managed by llama-swap)
+
+llama-swap is the umbrella that swaps between several inference backends on a single OpenAI-compatible port:
+
+| Runner | Role | Models served |
+|--------|------|---------------|
+| **llama.cpp** | Generic text/chat/vision GGUF runner | `gemma-4-e4b-128k`, `qwen3.5-9b-98k` (100% VRAM, vision via mmproj) |
+| **basalt** | Chat-optimized runner, highly tuned for NVIDIA Blackwell architecture. Lazy-loads the requested MoE model on an internal port (8103) and is proxied through llama-swap; a stop script kills its full process tree so VRAM and pinned RAM are released before the next swap. Delivers ~40–60 tok/s on Qwen4-35B and ~20 tok/s on Gemma-4-26B MoE within 8GB VRAM. | `qwen4-35b`, `gemma-4-26b` |
+| **sd.cpp** | Generic diffusion model runner (image generation and editing) | `flux3-klein-8gb`, `qwen-image-2.1-hybrid` |
+| **llama.cpp (CPU)** | Dedicated embeddings runner outside the GPU group, so RAG indexing runs concurrently without unloading GPU models | `granite-embed-r2` |
+
+### Model Catalog & Swapping
+
+- Models are selected by name at request time; llama-swap unloads the current runner and starts the requested one automatically.
+- Friendly aliases map popular client model IDs to local models: `claude-sonnet-4-6` / `claude-opus-4-6` → `qwen4-35b`, `gpt-image-1` / `dall-e-3` → `flux3-klein-8gb`, `text-embedding-3-small` / `embeddings` → `granite-embed-r2`.
+- The `gpu-models` group (`swap: true`) enforces one-at-a-time GPU exclusivity to protect the 8GB VRAM budget across LLMs, diffusion models, and embeddings.
+- Voice servers (Whisper :8101, TTS :8102) run outside llama-swap with zero VRAM impact.
+
+### Target Hardware & Experience
+
+Tuned for Windows 11 with an NVIDIA RTX 5060 (8GB VRAM), 10th-gen Intel i5, and 32GB system RAM, using tiered storage: binaries on the NVMe system drive, model weights on a high-speed SSD, and WebUI data/caches on a high-capacity HDD. On this hardware the full stack runs seamlessly alongside a browser, VS Code, and Open WebUI.
+
+### Key Features
+
+- System tray app with per-service Start/Stop buttons, LED indicators, and aggregate status.
+- Automatic first-run creation of `LocalAIStackUtility.cfg`, `config.yaml`, and a fresh log file.
+- Embedded OpenAI-compatible TTS server with English/Telugu auto-detection.
+- Open WebUI launched with full environment wiring for RAG, STT, TTS, and image generation.
+- Central timestamped logging of all server output.
+- Safe exit: the application only allows quitting when all four services are stopped.
+
+### Architecture
+
+![Local AI Stack Architecture](Res/architecture_layout.jpg)
 
 ---
 
@@ -76,11 +115,9 @@ sd_server=C:\AI\bin\sd\sd-server.exe
 llama_swap=C:\AI\bin\llama-swap.exe
 llama_swap_args=-config config.yaml
 llama_swap_port=8100
-
 webui_exe=G:\OpenWebUI\venv\Scripts\open-webui.exe
 webui_host=0.0.0.0
 webui_port=8200
-
 Whisper_Binary=C:\AI\Bin\whisper\whisper-server.exe
 Whisper_Model=G:\AIModels\Voice\STT\ggml-base.en.bin
 Whisper_Port=8101
@@ -89,17 +126,40 @@ Whisper_Threads=8
 Whisper_NoGpu=true
 Whisper_InferencePath=/v1/audio/transcriptions
 Whisper_Convert=true
-
 TTS_Piper_Exe=C:\AI\Bin\piper\piper.exe
 TTS_Voices_Dir=G:\AIModels\Voice\TTS
 TTS_Default_Telugu=te_IN-padmavathi-medium
 TTS_Default_English=en_US-lessac-medium
 TTS_Port=8102
-
-OPEN_WebUI_Data_dir=I:\WebUIData
+OPEN_WebUI_Data_dir=F:\WebUIData
+WEBUI_SECRET_KEY_FILE=.webui_secret_key
+HF_HOME=hf_cache
+TORCH_HOME=torch_cache
+TEMP=temp
+TMP=temp
+ENABLE_OLLAMA_API=False
+OPENAI_API_BASE_URL=http://127.0.0.1
+OPENAI_API_KEY=sk-local
+RAG_EMBEDDING_ENGINE=openai
+RAG_OPENAI_API_BASE_URL=http://127.0.0.1
+RAG_OPENAI_API_KEY=sk-local
+RAG_EMBEDDING_MODEL=granite-embed-r2
+AUDIO_STT_ENGINE=openai
+AUDIO_STT_MODEL=whisper-1
+AUDIO_TTS_ENGINE=openai
+AUDIO_TTS_MODEL=tts-1
+AUDIO_TTS_VOICE=auto
+ENABLE_IMAGE_GENERATION=True
+IMAGE_GENERATION_ENGINE=openai
+IMAGE_GENERATION_MODEL=flux3-klein-8gb
+SCARF_NO_ANALYTICS=True
+DO_NOT_TRACK=True
+ANONYMIZED_TELEMETRY=False
+PYTHONUTF8=1
+PYTHONIOENCODING=utf-8
 ```
 
-Edit paths to match your local installation of llama-swap, Open WebUI, whisper-server, Piper, and model/voice directories. Restart the utility after saving changes.
+Edit paths to match your local installation of llama-swap, Open WebUI, whisper-server, Piper, and model/voice directories. Restart the utility after saving changes. The RAG/Audio/Image keys wire Open WebUI to the local llama-swap endpoint (`granite-embed-r2` for embeddings, `whisper-1` for STT, `tts-1` for TTS, `flux3-klein-8gb` for image generation), and the telemetry keys keep the stack fully offline.
 
 ### Server Configuration — `config.yaml`
 
@@ -107,11 +167,13 @@ Located at `release\config.yaml`. Open it from the tray menu via **Config Llama-
 
 Defines macros and model commands consumed by llama-swap:
 
-- **macros** — reusable command templates (`llama-srv`, `sd-srv`) and model argument sets (`m-gemma4-e4b-vis`, etc.).
-- **models** — named model entries (e.g., `gemma-4-e4b-8k`, `qwen3.5-9b-128k`, `qwen3-coder-30b-64k`) with full llama-server command lines. Some entries declare `aliases` (e.g., `claude-sonnet-4-6`).
-- **groups** — the `gpu-models` group lists swappable models (`swap: true`, `exclusive: false`).
-
-Context windows range from 8k to 256k depending on the model. Image-generation models (`flux3-klein-8gb`, `qwen-image-2.1-hybrid`) use the `sd-srv` macro with Stable Diffusion.
+- **macros** — reusable command templates: `llama-srv` (llama.cpp `llama-server.exe`), `sd-srv` (stable-diffusion.cpp `sd-server.exe`), `basalt-srv` (basalt.exe on internal port 8103), and `basalt-stop` (PowerShell script that kills basalt's full process tree so VRAM and pinned RAM are released before a runner swap). Model argument sets (`m-gemma4-e4b-vis`, `m-qwen35-9b-vis`, etc.) attach weights, vision projectors, and sampling options.
+- **models** — named entries with full command lines:
+  - `gemma-4-e4b-128k` and `qwen3.5-9b-98k` run on llama.cpp with 100% VRAM offload and vision support.
+  - `gemma-4-26b` and `qwen4-35b` run on basalt via `proxy: http://127.0.0.1:8103` with `cmdStop` tree-kill and a 10s unload timeout. Aliases include `claude-sonnet-4-6` and `claude-opus-4-6` (for Claude Code / Kilo Code profiles).
+  - `granite-embed-r2` runs as a dedicated CPU embeddings server (`-ngl 0`, TTL 600s) outside the GPU group so RAG indexing never unloads a GPU model.
+  - `flux3-klein-8gb` and `qwen-image-2.1-hybrid` use the `sd-srv` macro for image generation/editing (aliases `gpt-image-1`, `dall-e-3`).
+- **groups** — the `gpu-models` group (`swap: true`) lists the six mutually exclusive GPU runners to protect the 8GB VRAM budget.
 
 ---
 
@@ -125,6 +187,8 @@ Context windows range from 8k to 256k depending on the model. Image-generation m
 | TTS (idx 3) | Starts an embedded Piper HTTP server on port 8102. | Stops the embedded server. |
 
 Only one instance of each server runs at a time; clicking Start on an already-running server is a no-op.
+
+When a basalt-served model (`qwen4-35b`, `gemma-4-26b`) is active, llama-swap manages basalt's lifecycle itself: it lazily starts `basalt.exe serve` on internal port 8103 and, on model swap or unload, runs the `basalt-stop` macro (`stop-basalt.ps1 -TargetPid <pid>`) to kill basalt's entire Windows process tree, releasing CUDA VRAM and pinned host RAM before the next runner starts.
 
 ---
 

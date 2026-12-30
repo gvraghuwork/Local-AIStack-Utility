@@ -12,7 +12,7 @@ int g_serverPort = 8100;
 wchar_t g_webuiExe[MAX_PATH] = L"G:\\OpenWebUI\\venv\\Scripts\\open-webui.exe";
 wchar_t g_webuiHost[MAX_PATH] = L"0.0.0.0";
 int g_webuiPort = 8200;
-wchar_t g_dataDir[MAX_PATH] = L"I:\\WebUIData";
+wchar_t g_dataDir[MAX_PATH] = L"F:\\WebUIData";
 
 wchar_t g_whisperExe[MAX_PATH] = L"C:\\AI\\Bin\\whisper\\whisper-server.exe";
 wchar_t g_whisperModel[MAX_PATH] = L"G:\\AIModels\\Voice\\STT\\ggml-base.en.bin";
