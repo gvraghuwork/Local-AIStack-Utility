@@ -242,143 +242,111 @@ void LoadOrCreateConfig()
     }
 }
 
-const char* DEFAULT_CONFIG_YAML = R"(healthCheckTimeout: 120
+const char* DEFAULT_CONFIG_YAML = R"(# ==============================================================================
+# LLAMA-SWAP MASTER CONFIGURATION
+# Hardware Target : NVIDIA RTX 5060 (8GB VRAM) | Windows 11 | 32GB System RAM
+# Entrypoint      : http://127.0.0.1:8100 (All clients: Open WebUI, SurfSense, Kilo Code)
+# ==============================================================================
+
+healthCheckTimeout: 120
 
 macros:
+  # llama.cpp base command (dynamic port managed by llama-swap)
   "llama-srv": >
     C:\AI\Bin\llama\llama-server.exe --port ${PORT} --jinja -fa on --fit on
 
+  # stable-diffusion.cpp base command (dynamic port managed by llama-swap)
   "sd-srv": >
     C:\AI\Bin\sd\sd-server.exe --listen-port ${PORT} --diffusion-fa
 
+  # Basalt Blackwell runner (internal port 8103, lazy-loads requested MoE model)
+  "basalt-srv": >
+    C:\AI\Bin\basalt\bin\basalt.exe serve --config C:\AI\bin\basalt\basalt_config.json
+
+  # Kills Basalt's full Windows process tree (basalt.exe + child python.exe on 8103)
+  # so CUDA VRAM and pinned host RAM are released before switching runners.
+  "basalt-stop": >
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\AI\Bin\Basalt\stop-basalt.ps1 -TargetPid ${PID}
+
+  # Gemma 4 E4B multimodal base (weights + vision projector)
   "m-gemma4-e4b-vis": >
-    -m G:\AIModels\Chat\google_gemma-4-E4B-it-Q4_K_M.gguf
-    --mmproj G:\AIModels\Chat\mmproj-google_gemma-4-E4B-it-f16.gguf
-  "m-gemma4-e4b-txt": >
-    -m G:\AIModels\Chat\google_gemma-4-E4B-it-Q4_K_M.gguf
+    -m G:\AIModels\Chat\gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf
+    --mmproj G:\AIModels\Chat\mmproj-gemma4-F16.gguf --no-mmproj-offload
 
+  # Qwen 3.5 9B multimodal base (weights + vision projector + DeepSeek reasoning parser)
   "m-qwen35-9b-vis": >
-    -m G:\AIModels\Chat\Qwen3.5-9B-IQ4_XS.gguf
-    --mmproj G:\AIModels\Chat\mmproj-Qwen3.5-9B-BF16.gguf
+    -m G:\AIModels\Chat\Qwen3.5-9B-Q4_K_M.gguf
+    --mmproj G:\AIModels\Chat\mmproj-qwen3.5-F16.gguf --no-mmproj-offload
+    --chat-template-file G:\AIModels\Chat\chat_template.jinja
     --reasoning-format deepseek
-  "m-qwen35-9b-txt": >
-    -m G:\AIModels\Chat\Qwen3.5-9B-IQ4_XS.gguf
-    --reasoning-format deepseek
-
-  "m-gemma4-26b-vis": >
-    -m G:\AIModels\Chat\gemma-4-26B-A4B-it-UD-IQ4_XS.gguf
-    --mmproj G:\AIModels\Chat\mmproj-gemma-4-26B-A4B-it-BF16.gguf
-  "m-gemma4-26b-txt": >
-    -m G:\AIModels\Chat\gemma-4-26B-A4B-it-UD-IQ4_XS.gguf
-
-  "m-qwen3-coder": >
-    -m G:\AIModels\Chat\Qwen3-Coder-30B-A3B-Instruct-IQ4_XS.gguf
-
-  "m-qwen36-35b-vis": >
-    -m G:\AIModels\Chat\Qwen3.6-35B-A3B-UD-IQ4_XS.gguf
-    --mmproj G:\AIModels\Chat\mmproj-BF16.gguf
-    --temp 0.7 --top-p 0.95 --top-k 20 --min-p 0.0
-  "m-qwen36-35b-txt": >
-    -m G:\AIModels\Chat\Qwen3.6-35B-A3B-UD-IQ4_XS.gguf
-    --temp 0.7 --top-p 0.95 --top-k 20 --min-p 0.0
-
-  "m-qwen4-35b-txt": >
-    -m G:\AIModels\Chat\Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
-    --load-mode mmap
-    --lazy-mode on
-    -ot per_layer_token_embd=CPU
-    --spec-type draft-mtp
-    --spec-draft-n-max 1
-    --temp 0.7 --top-p 0.95 --top-k 20 --min-p 0.0
+    
 
 models:
-  # 1. GEMMA 4 E4B (Full 8GB GPU | Max 128K)
-  "gemma-4-e4b-8k":
-    cmd: ${llama-srv} ${m-gemma4-e4b-vis} -ngl 99 -c 8192 -ctk q8_0 -ctv q8_0
-  "gemma-4-e4b-16k":
-    cmd: ${llama-srv} ${m-gemma4-e4b-vis} -ngl 99 -c 16384 -ctk q8_0 -ctv q8_0
-  "gemma-4-e4b-32k":
-    cmd: ${llama-srv} ${m-gemma4-e4b-vis} -ngl 99 -c 32768 -ctk q4_0 -ctv q4_0
-  "gemma-4-e4b-64k":
-    cmd: ${llama-srv} ${m-gemma4-e4b-txt} -ngl 99 -c 65536 -ctk q4_0 -ctv q4_0
+  # ----------------------------------------------------------------------------
+  # 1. GEMMA 4 E4B (llama.cpp | 100% 8GB VRAM | 128K Context with Vision)
+  # - Fits entirely on GPU for instant responses without PCIe expert streaming.
+  # ----------------------------------------------------------------------------
   "gemma-4-e4b-128k":
-    cmd: ${llama-srv} ${m-gemma4-e4b-txt} -ngl 99 -c 131072 -ctk q4_0 -ctv q4_0
+    aliases: ["gemma-4-e4b", "gemma-4-e4b-128k-vis"]
+    cmd: ${llama-srv} ${m-gemma4-e4b-vis} -ngl 99 -c 131072 -ctk q4_0 -ctv q4_0 -n -1
 
-  # 2. QWEN 3.5 9B (Full 8GB GPU | Max 256K)
-  "qwen3.5-9b-8k":
-    cmd: ${llama-srv} ${m-qwen35-9b-vis} -ngl 99 -c 8192 -ctk q8_0 -ctv q8_0
-  "qwen3.5-9b-16k":
-    cmd: ${llama-srv} ${m-qwen35-9b-vis} -ngl 99 -c 16384 -ctk q8_0 -ctv q8_0
-  "qwen3.5-9b-32k":
-    cmd: ${llama-srv} ${m-qwen35-9b-vis} -ngl 99 -c 32768 -ctk q4_0 -ctv q4_0
-  "qwen3.5-9b-64k":
-    cmd: ${llama-srv} ${m-qwen35-9b-txt} -ngl 99 -c 65536 -ctk q4_0 -ctv q4_0
-  "qwen3.5-9b-128k":
-    cmd: ${llama-srv} ${m-qwen35-9b-txt} -ngl 99 -c 131072 -ctk q4_0 -ctv q4_0
-  "qwen3.5-9b-256k":
-    cmd: ${llama-srv} ${m-qwen35-9b-txt} -ngl 99 -c 262144 -ctk q4_0 -ctv q4_0
+  # ----------------------------------------------------------------------------
+  # 2. QWEN 3.5 9B (llama.cpp | 100% 8GB VRAM | 128K Context with Vision)
+  # - Dense 9B multimodal reasoning model; Q4 KV cache keeps 128K inside 8GB VRAM.
+  # ----------------------------------------------------------------------------
+  "qwen3.5-9b-98k":
+    aliases: ["qwen3.5-9b", "qwen3.5-9b-98k-vis"]
+    cmd: ${llama-srv} ${m-qwen35-9b-vis} -ngl 99 -c 98304 -ctk q4_0 -ctv q4_0 -n -1
 
-  # 3. GEMMA 4 26B-A4B MoE (Attention + KV in 8GB VRAM, Experts in 32GB RAM | Max 256K)
-  "gemma-4-26b-8k":
-    cmd: ${llama-srv} ${m-gemma4-26b-vis} -ngl 99 -ot "exps=CPU" -c 8192 -ctk q8_0 -ctv q8_0
-  "gemma-4-26b-32k":
-    cmd: ${llama-srv} ${m-gemma4-26b-vis} -ngl 99 -ot "exps=CPU" -c 32768 -ctk q4_0 -ctv q4_0
-  "gemma-4-26b-64k":
-    cmd: ${llama-srv} ${m-gemma4-26b-txt} -ngl 99 -ot "exps=CPU" -c 65536 -ctk q4_0 -ctv q4_0
-  "gemma-4-26b-128k":
-    cmd: ${llama-srv} ${m-gemma4-26b-txt} -ngl 99 -ot "exps=CPU" -c 131072 -ctk q4_0 -ctv q4_0
-  "gemma-4-26b-256k":
-    cmd: ${llama-srv} ${m-gemma4-26b-txt} -ngl 99 -ot "exps=CPU" -c 262144 -ctk q4_0 -ctv q4_0
+  # ----------------------------------------------------------------------------
+  # 3. GEMMA 4 26B-A4B MoE (Basalt | Internal Port 8103 -> Exposed on 8100)
+  # - Uses NVFP4 weights + FP8 KV cache at 64K context so the GPU expert tier
+  #   fits inside 8GB VRAM alongside dynamic vision.
+  # ----------------------------------------------------------------------------
+  "gemma-4-26b":
+    aliases: ["gemma4"]
+    proxy: "http://127.0.0.1:8103"
+    checkEndpoint: /health
+    cmd: ${basalt-srv}
+    cmdStop: ${basalt-stop}
+    unloadTimeout: 10
 
-  # 4. QWEN3-CODER 30B-A3B MoE (Attention + KV in 8GB VRAM, Experts in 32GB RAM | Max 256K)
-  "qwen3-coder-30b-16k":
-    cmd: ${llama-srv} ${m-qwen3-coder} -ngl 99 -ot "exps=CPU" -c 16384 -ctk q8_0 -ctv q8_0
-  "qwen3-coder-30b-32k":
-    cmd: ${llama-srv} ${m-qwen3-coder} -ngl 99 -ot "exps=CPU" -c 32768 -ctk q4_0 -ctv q4_0
-  "qwen3-coder-30b-64k":
-    cmd: ${llama-srv} ${m-qwen3-coder} -ngl 99 -ot "exps=CPU" -c 65536 -ctk q4_0 -ctv q4_0
-  "qwen3-coder-30b-128k":
-    cmd: ${llama-srv} ${m-qwen3-coder} -ngl 99 -ot "exps=CPU" -c 131072 -ctk q4_0 -ctv q4_0
-  "qwen3-coder-30b-256k":
-    cmd: ${llama-srv} ${m-qwen3-coder} -ngl 99 -ot "exps=CPU" -c 262144 -ctk q4_0 -ctv q4_0
+  # ----------------------------------------------------------------------------
+  # 4. QWEN4 35B-A3B MoE (Basalt | Internal Port 8103 -> Exposed on 8100)
+  # - Primary ~40-60 tk/s coding, planning, and vision model (256K NVFP4 KV cache).
+  # - Aliased to claude-sonnet-4-6 & claude-opus-4-6 for Kilo Code profiles.
+  # ----------------------------------------------------------------------------
+  "qwen4-35b":
+    aliases: ["qwen4", "claude-sonnet-4-6", "claude-opus-4-6"]
+    proxy: "http://127.0.0.1:8103"
+    checkEndpoint: /health
+    cmd: ${basalt-srv}
+    cmdStop: ${basalt-stop}
+    unloadTimeout: 10
 
-  # 5. QWEN3.6 35B-A3B MoE (Attention + KV in 8GB VRAM, Experts in 32GB RAM | Max 256K)
-  "qwen3.6-35b-16k":
-    cmd: ${llama-srv} ${m-qwen36-35b-vis} -ngl 99 -ot "exps=CPU" -c 16384 -ctk q8_0 -ctv q8_0
-  "qwen3.6-35b-32k":
-    cmd: ${llama-srv} ${m-qwen36-35b-vis} -ngl 99 -ot "exps=CPU" -c 32768 -ctk q8_0 -ctv q8_0
-  "qwen3.6-35b-64k":
-    cmd: ${llama-srv} ${m-qwen36-35b-txt} -ngl 99 -ot "exps=CPU" -c 65536 -ctk q8_0 -ctv q8_0
-  "qwen3.6-35b-128k":
-    cmd: ${llama-srv} ${m-qwen36-35b-txt} -ngl 99 -ot "exps=CPU" -c 131072 -ctk q4_0 -ctv q4_0
-  "qwen3.6-35b-256k":
-    cmd: ${llama-srv} ${m-qwen36-35b-txt} -ngl 99 -ot "exps=CPU" -c 262144 -ctk q4_0 -ctv q4_0
-
-  # 6. QWEN4 35B-A3B MoE (Attention + Hot MoE Cache in 8GB VRAM, Experts in 32GB RAM, N-gram on SSD G:\ | Max 128K)
-  "qwen4-35b-32k":
-    cmd: ${llama-srv} ${m-qwen4-35b-txt} --moe-cache-mib 2560 -c 32768 -ctk q8_0 -ctv q8_0
-  "qwen4-35b-64k":
-    aliases: ["claude-sonnet-4-6"]
-    cmd: ${llama-srv} ${m-qwen4-35b-txt} --moe-cache-mib 2048 -c 65536 -ctk q8_0 -ctv q8_0
-  "qwen4-35b-128k":
-    cmd: ${llama-srv} ${m-qwen4-35b-txt} --moe-cache-mib 1024 -c 131072 -ctk q8_0 -ctv q8_0
-
-  # 7. GPU EMBEDDINGS (32K Batch Buffer)
+  # ----------------------------------------------------------------------------
+  # 5. GRANITE EMBEDDINGS (llama.cpp | Dedicated CPU Runner)
+  # - Runs on CPU (-ngl 0) outside `gpu-models` so SurfSense can index files
+  #   concurrently without unloading Basalt or llama.cpp from your 8GB GPU.
+  # ----------------------------------------------------------------------------
   "granite-embed-r2":
     aliases: ["text-embedding-3-small", "embeddings"]
+    ttl: 600
     cmd: >
       C:\AI\Bin\llama\llama-server.exe
       -m G:\AIModels\Embeddings\granite-embedding-311m-multilingual-r2-q8_0.gguf
-      --port ${PORT} --embeddings -ngl 99 -fa on -c 32768 -b 32768 -ub 32768 -np 4 -cb
+      --port ${PORT} --embeddings -ngl 0 -c 32768 -b 8192 -ub 8192 -np 4 -cb
 
-  # 8. IMAGE GEN & EDIT (CUDA 12 sd-server)
+  # ----------------------------------------------------------------------------
+  # 6. IMAGE GEN & EDIT (sd.cpp | Exclusive 8GB GPU Runner)
+  # ----------------------------------------------------------------------------
   "flux3-klein-8gb":
     aliases: ["gpt-image-1", "dall-e-3"]
     checkEndpoint: /
     cmd: >
       ${sd-srv}
-      --diffusion-model G:\AIModels\SD\FLUX.3-Image-Klein-UD-Q3_K_XL.gguf
-      --llm G:\AIModels\SD\Qwen3-VL-4B-Instruct-Q4_K_M.gguf
+      --diffusion-model G:\AIModels\SD\flux-3-image-klein-UD-Q3_K_XL.gguf 
+      --llm G:\AIModels\SD\Qwen3VL-4B-Instruct-Q4_K_M.gguf
       --vae G:\AIModels\SD\flux2-vae.safetensors
       --steps 4 --cfg-scale 1.0
 
@@ -387,46 +355,23 @@ models:
     cmd: >
       ${sd-srv}
       --diffusion-model G:\AIModels\SD\qwen-image-2.1-Q4_K_M.gguf
-      --llm G:\AIModels\SD\Qwen3-VL-8B-Instruct-Q4_K_M.gguf
-      --mmproj G:\AIModels\SD\mmproj-Qwen3-VL-8B-Instruct-Q8_0.gguf
+      --llm G:\AIModels\SD\Qwen3VL-8B-Instruct-Q4_K_M.gguf
+      --mmproj G:\AIModels\SD\mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf
       --vae G:\AIModels\SD\qwen_image_2.1_vae_bf16.safetensors
       --steps 20 --cfg-scale 2.5 --offload-to-cpu
 
+# ==============================================================================
+# GPU EXCLUSION GROUP (8GB VRAM Protection)
+# ==============================================================================
 groups:
   "gpu-models":
     swap: true
     exclusive: false
     members:
-      - "gemma-4-e4b-8k"
-      - "gemma-4-e4b-16k"
-      - "gemma-4-e4b-32k"
-      - "gemma-4-e4b-64k"
       - "gemma-4-e4b-128k"
-      - "qwen3.5-9b-8k"
-      - "qwen3.5-9b-16k"
-      - "qwen3.5-9b-32k"
-      - "qwen3.5-9b-64k"
-      - "qwen3.5-9b-128k"
-      - "qwen3.5-9b-256k"
-      - "gemma-4-26b-8k"
-      - "gemma-4-26b-32k"
-      - "gemma-4-26b-64k"
-      - "gemma-4-26b-128k"
-      - "gemma-4-26b-256k"
-      - "qwen3-coder-30b-16k"
-      - "qwen3-coder-30b-32k"
-      - "qwen3-coder-30b-64k"
-      - "qwen3-coder-30b-128k"
-      - "qwen3-coder-30b-256k"
-      - "qwen3.6-35b-16k"
-      - "qwen3.6-35b-32k"
-      - "qwen3.6-35b-64k"
-      - "qwen3.6-35b-128k"
-      - "qwen3.6-35b-256k"
-      - "qwen4-35b-32k"
-      - "qwen4-35b-64k"
-      - "qwen4-35b-128k"
-      - "granite-embed-r2"
+      - "qwen3.5-9b-98k"
+      - "gemma-4-26b"
+      - "qwen4-35b"
       - "flux3-klein-8gb"
       - "qwen-image-2.1-hybrid"
 )";
