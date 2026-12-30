@@ -355,8 +355,22 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         break;
 
     case WM_CLOSE:
-        ShowWindow(hWnd, SW_HIDE);
-        g_isWindowVisible = false;
+        {
+            bool anyRunning = false;
+            for (int i = 0; i < 4; i++) {
+                if (g_servers[i].running) { anyRunning = true; break; }
+            }
+            if (anyRunning)
+            {
+                ShowWindow(hWnd, SW_HIDE);
+                g_isWindowVisible = false;
+            }
+            else
+            {
+                Shell_NotifyIcon(NIM_DELETE, &g_nid);
+                DestroyWindow(hWnd);
+            }
+        }
         return 0;
 
     case WM_PAINT:
