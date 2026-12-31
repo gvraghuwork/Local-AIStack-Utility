@@ -55,6 +55,14 @@ using json = nlohmann::json;
 #define IDM_HELP              4004
 #define IDM_ABOUT             4005
 
+#define STR_HELPER(x)         #x
+#define STR(x)                STR_HELPER(x)
+
+#define APP_VERSION_MAJOR     1
+#define APP_VERSION_MINOR     2
+#define APP_VERSION_PATCH     0
+#define APP_VERSION_STR       STR(APP_VERSION_MAJOR) L"." STR(APP_VERSION_MINOR) L"." STR(APP_VERSION_PATCH)
+
 extern HINSTANCE g_hInstance;
 extern HWND g_hWnd;
 extern NOTIFYICONDATA g_nid;

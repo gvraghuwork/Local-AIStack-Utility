@@ -39,7 +39,7 @@ if errorlevel 1 (
 
 "%CL_PATH%\link.exe" /SUBSYSTEM:WINDOWS /OUT:"%RELEASE_DIR%\%PROJECT_NAME%.exe" ^
     /LIBPATH:"%VC_LIB%" /LIBPATH:"%WINSDK_UM%" /LIBPATH:"%WINSDK_UCRT%" ^
-    user32.lib shell32.lib gdi32.lib gdiplus.lib comctl32.lib kernel32.lib ^
+    user32.lib shell32.lib gdi32.lib gdiplus.lib comctl32.lib kernel32.lib ole32.lib ^
     "%BUILD_DIR%\%PROJECT_NAME%.obj" ^
     "%BUILD_DIR%\Macros.obj" ^
     "%BUILD_DIR%\Config.obj" ^
