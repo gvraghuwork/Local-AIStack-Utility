@@ -1,35 +1,65 @@
 #include "Config.h"
 
-bool GetEnvDefault(const wchar_t* key, wchar_t* out, size_t sz)
+bool GetEnvDefault(const wchar_t *key, wchar_t *out, size_t sz)
 {
-    if (wcscmp(key, L"HF_HOME") == 0) { wcscpy_s(out, sz, L"hf_cache"); return true; }
-    if (wcscmp(key, L"TORCH_HOME") == 0) { wcscpy_s(out, sz, L"torch_cache"); return true; }
-    if (wcscmp(key, L"TEMP") == 0) { wcscpy_s(out, sz, L"temp"); return true; }
-    if (wcscmp(key, L"TMP") == 0) { wcscpy_s(out, sz, L"temp"); return true; }
-    if (wcscmp(key, L"WEBUI_SECRET_KEY_FILE") == 0) { wcscpy_s(out, sz, L".webui_secret_key"); return true; }
-    static const struct { const wchar_t* k; const wchar_t* v; } fixed[] = {
-        { L"ENABLE_OLLAMA_API", L"False" },
-        { L"OPENAI_API_BASE_URL", L"http://127.0.0.1" },
-        { L"OPENAI_API_KEY", L"sk-local" },
-        { L"RAG_EMBEDDING_ENGINE", L"openai" },
-        { L"RAG_OPENAI_API_BASE_URL", L"http://127.0.0.1" },
-        { L"RAG_OPENAI_API_KEY", L"sk-local" },
-        { L"RAG_EMBEDDING_MODEL", L"granite-embed-r2" },
-        { L"AUDIO_STT_ENGINE", L"openai" },
-        { L"AUDIO_STT_MODEL", L"whisper-1" },
-        { L"AUDIO_TTS_ENGINE", L"openai" },
-        { L"AUDIO_TTS_MODEL", L"tts-1" },
-        { L"AUDIO_TTS_VOICE", L"auto" },
-        { L"ENABLE_IMAGE_GENERATION", L"True" },
-        { L"IMAGE_GENERATION_ENGINE", L"openai" },
-        { L"IMAGE_GENERATION_MODEL", L"flux3-klein-8gb" },
-        { L"SCARF_NO_ANALYTICS", L"True" },
-        { L"DO_NOT_TRACK", L"True" },
-        { L"ANONYMIZED_TELEMETRY", L"False" },
-        { L"PYTHONUTF8", L"1" },
-        { L"PYTHONIOENCODING", L"utf-8" }
-    };
-    for (auto& f : fixed) { if (wcscmp(key, f.k) == 0) { wcscpy_s(out, sz, f.v); return true; } }
+    if (wcscmp(key, L"HF_HOME") == 0)
+    {
+        wcscpy_s(out, sz, L"hf_cache");
+        return true;
+    }
+    if (wcscmp(key, L"TORCH_HOME") == 0)
+    {
+        wcscpy_s(out, sz, L"torch_cache");
+        return true;
+    }
+    if (wcscmp(key, L"TEMP") == 0)
+    {
+        wcscpy_s(out, sz, L"temp");
+        return true;
+    }
+    if (wcscmp(key, L"TMP") == 0)
+    {
+        wcscpy_s(out, sz, L"temp");
+        return true;
+    }
+    if (wcscmp(key, L"WEBUI_SECRET_KEY_FILE") == 0)
+    {
+        wcscpy_s(out, sz, L".webui_secret_key");
+        return true;
+    }
+    static const struct
+    {
+        const wchar_t *k;
+        const wchar_t *v;
+    } fixed[] = {
+        {L"ENABLE_OLLAMA_API", L"False"},
+        {L"OPENAI_API_BASE_URL", L"http://127.0.0.1"},
+        {L"OPENAI_API_KEY", L"sk-local"},
+        {L"RAG_EMBEDDING_ENGINE", L"openai"},
+        {L"RAG_OPENAI_API_BASE_URL", L"http://127.0.0.1"},
+        {L"RAG_OPENAI_API_KEY", L"sk-local"},
+        {L"RAG_EMBEDDING_MODEL", L"granite-embed-r2"},
+        {L"AUDIO_STT_ENGINE", L"openai"},
+        {L"AUDIO_STT_MODEL", L"whisper-1"},
+        {L"AUDIO_TTS_ENGINE", L"openai"},
+        {L"AUDIO_TTS_MODEL", L"tts-1"},
+        {L"AUDIO_TTS_VOICE", L"auto"},
+        {L"ENABLE_IMAGE_GENERATION", L"True"},
+        {L"IMAGE_GENERATION_ENGINE", L"openai"},
+        {L"IMAGE_GENERATION_MODEL", L"flux3-klein-8gb"},
+        {L"SCARF_NO_ANALYTICS", L"True"},
+        {L"DO_NOT_TRACK", L"True"},
+        {L"ANONYMIZED_TELEMETRY", L"False"},
+        {L"PYTHONUTF8", L"1"},
+        {L"PYTHONIOENCODING", L"utf-8"}};
+    for (auto &f : fixed)
+    {
+        if (wcscmp(key, f.k) == 0)
+        {
+            wcscpy_s(out, sz, f.v);
+            return true;
+        }
+    }
     return false;
 }
 
@@ -38,7 +68,7 @@ void ApplyEnvironment()
     wchar_t keyPath[MAX_PATH];
     swprintf_s(keyPath, L"%s\\.webui_secret_key", g_dataDir);
     wchar_t keyValue[MAX_PATH] = L"";
-    FILE* kf = nullptr;
+    FILE *kf = nullptr;
     if (_wfopen_s(&kf, keyPath, L"r") == 0 && kf)
     {
         wchar_t raw[MAX_PATH] = {};
@@ -55,7 +85,7 @@ void ApplyEnvironment()
     SetEnvironmentVariableW(L"DATA_DIR", g_dataDir);
     SetEnvironmentVariableW(L"WEBUI_SECRET_KEY", keyValue);
     SetEnvironmentVariableW(L"WEBUI_SECRET_KEY_FILE", keyPath);
-    for (auto& kv : g_envVars)
+    for (auto &kv : g_envVars)
     {
         wchar_t resolved[MAX_PATH] = {};
         if (wcscmp(kv.first.c_str(), L"HF_HOME") == 0 ||
@@ -100,8 +130,9 @@ void LoadOrCreateConfig()
 {
     wchar_t exePath[MAX_PATH];
     GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-    wchar_t* slash = wcsrchr(exePath, L'\\');
-    if (slash) *slash = 0;
+    wchar_t *slash = wcsrchr(exePath, L'\\');
+    if (slash)
+        *slash = 0;
     wchar_t cfgPath[MAX_PATH];
     swprintf_s(cfgPath, L"%s\\LocalAIStackUtility.cfg", exePath);
 
@@ -166,7 +197,8 @@ void LoadOrCreateConfig()
         HANDLE h = CreateFileW(cfgPath, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (h != INVALID_HANDLE_VALUE)
         {
-            DWORD w; WriteFile(h, def, (DWORD)strlen(def), &w, nullptr);
+            DWORD w;
+            WriteFile(h, def, (DWORD)strlen(def), &w, nullptr);
             CloseHandle(h);
         }
     }
@@ -175,74 +207,101 @@ void LoadOrCreateConfig()
     HANDLE h = CreateFileW(cfgPath, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h != INVALID_HANDLE_VALUE)
     {
-        DWORD r; ReadFile(h, buf, sizeof(buf)-1, &r, nullptr);
+        DWORD r;
+        ReadFile(h, buf, sizeof(buf) - 1, &r, nullptr);
         buf[r] = 0;
         CloseHandle(h);
     }
-    char* ctx = nullptr;
-    char* line = strtok_s(buf, "\r\n", &ctx);
+    char *ctx = nullptr;
+    char *line = strtok_s(buf, "\r\n", &ctx);
     while (line)
     {
-        char* eq = strchr(line, '=');
+        char *eq = strchr(line, '=');
         if (eq)
         {
             *eq = 0;
-            char* key = line;
-            char* val = eq + 1;
+            char *key = line;
+            char *val = eq + 1;
             wchar_t wkey[MAX_PATH], wval[MAX_PATH];
             MultiByteToWideChar(CP_UTF8, 0, key, -1, wkey, MAX_PATH);
             MultiByteToWideChar(CP_UTF8, 0, val, -1, wval, MAX_PATH);
-            if (wcscmp(wkey, L"llama_swap") == 0) wcscpy_s(g_llamaSwapPath, wval);
-            else if (wcscmp(wkey, L"llama_swap_args") == 0) wcscpy_s(g_llamaSwapArgs, wval);
-            else if (wcscmp(wkey, L"llama_swap_port") == 0) g_serverPort = _wtoi(wval);
-            else if (wcscmp(wkey, L"webui_exe") == 0) wcscpy_s(g_webuiExe, wval);
-            else if (wcscmp(wkey, L"webui_host") == 0) wcscpy_s(g_webuiHost, wval);
-            else if (wcscmp(wkey, L"webui_port") == 0) g_webuiPort = _wtoi(wval);
-            else if (wcscmp(wkey, L"Whisper_Binary") == 0) wcscpy_s(g_whisperExe, wval);
-            else if (wcscmp(wkey, L"Whisper_Model") == 0) wcscpy_s(g_whisperModel, wval);
-            else if (wcscmp(wkey, L"Whisper_Port") == 0) g_whisperPort = _wtoi(wval);
-            else if (wcscmp(wkey, L"Whisper_Language") == 0) wcscpy_s(g_whisperLang, wval);
-            else if (wcscmp(wkey, L"Whisper_Threads") == 0) g_whisperThreads = _wtoi(wval);
-            else if (wcscmp(wkey, L"Whisper_NoGpu") == 0) g_whisperNoGpu = (_wcsicmp(wval, L"true")==0);
-            else if (wcscmp(wkey, L"Whisper_InferencePath") == 0) wcscpy_s(g_whisperInferencePath, wval);
-            else if (wcscmp(wkey, L"Whisper_Convert") == 0) g_whisperConvert = (_wcsicmp(wval, L"true")==0);
-            else if (wcscmp(wkey, L"TTS_Piper_Exe") == 0) wcscpy_s(g_ttsPiperExe, wval);
-            else if (wcscmp(wkey, L"TTS_Voices_Dir") == 0) wcscpy_s(g_ttsVoicesDir, wval);
-            else if (wcscmp(wkey, L"TTS_Default_Telugu") == 0) wcscpy_s(g_ttsDefaultTelugu, wval);
-            else if (wcscmp(wkey, L"TTS_Default_English") == 0) wcscpy_s(g_ttsDefaultEnglish, wval);
-            else if (wcscmp(wkey, L"TTS_Port") == 0) g_ttsPort = _wtoi(wval);
-            else if (wcscmp(wkey, L"OPEN_WebUI_Data_dir") == 0) wcscpy_s(g_dataDir, wval);
+            if (wcscmp(wkey, L"llama_swap") == 0)
+                wcscpy_s(g_llamaSwapPath, wval);
+            else if (wcscmp(wkey, L"llama_swap_args") == 0)
+                wcscpy_s(g_llamaSwapArgs, wval);
+            else if (wcscmp(wkey, L"llama_swap_port") == 0)
+                g_serverPort = _wtoi(wval);
+            else if (wcscmp(wkey, L"webui_exe") == 0)
+                wcscpy_s(g_webuiExe, wval);
+            else if (wcscmp(wkey, L"webui_host") == 0)
+                wcscpy_s(g_webuiHost, wval);
+            else if (wcscmp(wkey, L"webui_port") == 0)
+                g_webuiPort = _wtoi(wval);
+            else if (wcscmp(wkey, L"Whisper_Binary") == 0)
+                wcscpy_s(g_whisperExe, wval);
+            else if (wcscmp(wkey, L"Whisper_Model") == 0)
+                wcscpy_s(g_whisperModel, wval);
+            else if (wcscmp(wkey, L"Whisper_Port") == 0)
+                g_whisperPort = _wtoi(wval);
+            else if (wcscmp(wkey, L"Whisper_Language") == 0)
+                wcscpy_s(g_whisperLang, wval);
+            else if (wcscmp(wkey, L"Whisper_Threads") == 0)
+                g_whisperThreads = _wtoi(wval);
+            else if (wcscmp(wkey, L"Whisper_NoGpu") == 0)
+                g_whisperNoGpu = (_wcsicmp(wval, L"true") == 0);
+            else if (wcscmp(wkey, L"Whisper_InferencePath") == 0)
+                wcscpy_s(g_whisperInferencePath, wval);
+            else if (wcscmp(wkey, L"Whisper_Convert") == 0)
+                g_whisperConvert = (_wcsicmp(wval, L"true") == 0);
+            else if (wcscmp(wkey, L"TTS_Piper_Exe") == 0)
+                wcscpy_s(g_ttsPiperExe, wval);
+            else if (wcscmp(wkey, L"TTS_Voices_Dir") == 0)
+                wcscpy_s(g_ttsVoicesDir, wval);
+            else if (wcscmp(wkey, L"TTS_Default_Telugu") == 0)
+                wcscpy_s(g_ttsDefaultTelugu, wval);
+            else if (wcscmp(wkey, L"TTS_Default_English") == 0)
+                wcscpy_s(g_ttsDefaultEnglish, wval);
+            else if (wcscmp(wkey, L"TTS_Port") == 0)
+                g_ttsPort = _wtoi(wval);
+            else if (wcscmp(wkey, L"OPEN_WebUI_Data_dir") == 0)
+                wcscpy_s(g_dataDir, wval);
             else
             {
-                g_envVars.push_back({ wkey, wval });
+                g_envVars.push_back({wkey, wval});
             }
         }
         line = strtok_s(nullptr, "\r\n", &ctx);
     }
 
-    static const wchar_t* g_envKeys[] = {
+    static const wchar_t *g_envKeys[] = {
         L"HF_HOME", L"TORCH_HOME", L"TEMP", L"TMP",
         L"ENABLE_OLLAMA_API", L"OPENAI_API_BASE_URL", L"OPENAI_API_KEY",
         L"RAG_EMBEDDING_ENGINE", L"RAG_OPENAI_API_BASE_URL", L"RAG_OPENAI_API_KEY", L"RAG_EMBEDDING_MODEL",
         L"AUDIO_STT_ENGINE", L"AUDIO_STT_MODEL", L"AUDIO_TTS_ENGINE", L"AUDIO_TTS_MODEL", L"AUDIO_TTS_VOICE",
         L"ENABLE_IMAGE_GENERATION", L"IMAGE_GENERATION_ENGINE", L"IMAGE_GENERATION_MODEL",
         L"SCARF_NO_ANALYTICS", L"DO_NOT_TRACK", L"ANONYMIZED_TELEMETRY", L"WEBUI_SECRET_KEY_FILE",
-        L"PYTHONUTF8", L"PYTHONIOENCODING"
-    };
-    for (const wchar_t* ek : g_envKeys)
+        L"PYTHONUTF8", L"PYTHONIOENCODING"};
+    for (const wchar_t *ek : g_envKeys)
     {
         bool found = false;
-        for (auto& kv : g_envVars) { if (kv.first == ek) { found = true; break; } }
+        for (auto &kv : g_envVars)
+        {
+            if (kv.first == ek)
+            {
+                found = true;
+                break;
+            }
+        }
         if (!found)
         {
             wchar_t defVal[MAX_PATH];
             if (GetEnvDefault(ek, defVal, MAX_PATH))
-                g_envVars.push_back({ ek, defVal });
+                g_envVars.push_back({ek, defVal});
         }
     }
 }
 
-const char* DEFAULT_CONFIG_YAML = R"(# ==============================================================================
+const char *DEFAULT_CONFIG_YAML = R"(# ==============================================================================
 # LLAMA-SWAP MASTER CONFIGURATION
 # Hardware Target : NVIDIA RTX 5060 (8GB VRAM) | Windows 11 | 32GB System RAM
 # Entrypoint      : http://127.0.0.1:8100 (All clients: Open WebUI, SurfSense, Kilo Code)
@@ -356,7 +415,7 @@ models:
       ${sd-srv}
       --diffusion-model G:\AIModels\SD\qwen-image-2.1-Q4_K_M.gguf
       --llm G:\AIModels\SD\Qwen3VL-8B-Instruct-Q4_K_M.gguf
-      --mmproj G:\AIModels\SD\mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf
+      --llm_vision G:\AIModels\SD\mmproj-Qwen3VL-8B-Instruct-Q8_0.gguf
       --vae G:\AIModels\SD\qwen_image_2.1_vae_bf16.safetensors
       --steps 20 --cfg-scale 2.5 --offload-to-cpu
 
@@ -376,11 +435,12 @@ groups:
       - "qwen-image-2.1-hybrid"
 )";
 
-void GetExeDir(wchar_t* out, size_t sz)
+void GetExeDir(wchar_t *out, size_t sz)
 {
     GetModuleFileNameW(nullptr, out, (DWORD)sz);
-    wchar_t* slash = wcsrchr(out, L'\\');
-    if (slash) *slash = 0;
+    wchar_t *slash = wcsrchr(out, L'\\');
+    if (slash)
+        *slash = 0;
 }
 
 void EnsureConfigYaml()
@@ -402,21 +462,23 @@ void EnsureConfigYaml()
     }
 }
 
-void GetLogPath(wchar_t* out, size_t sz)
+void GetLogPath(wchar_t *out, size_t sz)
 {
     GetExeDir(out, sz);
     wcscat_s(out, sz, L"\\LocalAIStackUtility.log");
 }
 
-void WriteLogLine(const wchar_t* msg)
+void WriteLogLine(const wchar_t *msg)
 {
     wchar_t path[MAX_PATH];
     GetLogPath(path, MAX_PATH);
-    FILE* f = nullptr;
+    FILE *f = nullptr;
     _wfopen_s(&f, path, L"a");
-    if (!f) return;
+    if (!f)
+        return;
     time_t now = time(nullptr);
-    struct tm t; localtime_s(&t, &now);
+    struct tm t;
+    localtime_s(&t, &now);
     wchar_t ts[64];
     wcsftime(ts, 64, L"%Y-%m-%d %H:%M:%S", &t);
     fwprintf(f, L"[%s] %s\n", ts, msg);
