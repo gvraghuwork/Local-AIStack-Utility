@@ -274,3 +274,66 @@ Accessible via the application icon (top-left of the window title bar) or the sy
 - **About** — Show author, version, and build date.
 
 ---
+
+# Recent Updates & Improvements
+
+## Performance Optimizations
+
+### 1. Model and Runner Updates
+- Updated models and runners for better performance on RTX5060 8GB VRAM systems with 32GB RAM
+- Implemented **Basalt runner** which provides significantly better performance for MoE models (Qwen4-35b and Gemma4-26b) compared to llama-serve
+- Integrated **llama-swap** to dynamically swap between llama-server and Basalt server
+- All models are exposed to upstream applications from a single unified endpoint
+
+### 2. Basalt Local Runner Capabilities
+- **Qwen4-35b**: 
+  - Decode speed: 40-60 tokens/second
+  - Prefill speed: 1k tokens/second
+  - Context: 256k tokens
+- **Gemma4-26b**:
+  - Decode speed: 25 tokens/second
+  - Context: 128k tokens
+
+### 3. Context Management Optimization
+- Removed redundant multiple contexts for the same model
+- Current performance at full context:
+  - **Qwen3.5-9b** (with vision): 60 tokens/second at 128k context
+  - **Gemma4-e4b**: 80-90 tokens/second
+- Additional context sizes deemed unnecessary
+
+### 4. Vision Model (mmproj) Loading
+- Updated `config.yaml` to load mmproj (vision capability) on-demand for Qwen3.5 and Gemma4
+- Loading time: 1-2 seconds
+- Improved performance by not keeping vision models permanently in VRAM
+
+### 5. Quantization Improvements
+- Updated models with 4-bit quantization variants
+- Optimized for Blackwell architecture
+- Achieves the decode speeds mentioned above
+
+## Documentation Updates
+
+### 6. Documentation Sync
+- Updated `README.md` to reflect all changes
+- Updated `installation.md` with current configuration details
+
+### 7. Link Fixes
+- Fixed multiple broken links in `installation.md`
+- All documentation links are now functional
+
+## Application Behavior
+
+### 8. Window Management
+- Updated close behavior: **"Close app window to tray only when a server is running; exit otherwise"**
+- Smooth performance while multitasking:
+  - Browsing in Chrome
+  - Coding in VSCode
+  - Running WebUI
+
+### 9. Architecture Documentation
+- Updated architecture diagram showing:
+  - All local runners
+  - Process management flow
+
+### 10. Licensing
+- **Added**: LICENSE file (Apache 2.0)
