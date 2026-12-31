@@ -2,3 +2,5 @@
 #include "Resource.h"
 
 IDI_APP_ICON ICON "icon-light-bg.ico"
+IDB_LED_ON  PNG "Led_On.png"
+IDB_LED_OFF PNG "Led_Off.png"

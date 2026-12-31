@@ -1,35 +1,47 @@
 #include "Ui.h"
+#include <oleauto.h>
 
 HBITMAP LoadPng(const wchar_t* name)
 {
-    wchar_t paths[3][MAX_PATH];
-    swprintf_s(paths[0], L"Res\\%s", name);
-    swprintf_s(paths[1], L"..\\Res\\%s", name);
+    UINT resId = 0;
+    if (wcscmp(name, L"Led_On.png") == 0) resId = IDB_LED_ON;
+    else if (wcscmp(name, L"Led_Off.png") == 0) resId = IDB_LED_OFF;
+    if (!resId) return nullptr;
 
-    wchar_t exePath[MAX_PATH];
-    GetModuleFileNameW(nullptr, exePath, MAX_PATH);
-    wchar_t* slash = wcsrchr(exePath, L'\\');
-    if (slash) { *slash = 0; swprintf_s(paths[2], L"%s\\..\\Res\\%s", exePath, name); }
-    else wcscpy_s(paths[2], name);
+    HRSRC hRes = FindResourceW(g_hInstance, MAKEINTRESOURCEW(resId), L"PNG");
+    if (!hRes) return nullptr;
 
-    for (int i = 0; i < 3; i++)
-    {
-        Gdiplus::Bitmap src(paths[i]);
-        if (src.GetLastStatus() == Gdiplus::Ok)
-        {
-            int h = 30;
-            int w = (int)(src.GetWidth() * h / (double)src.GetHeight());
-            if (w < 1) w = 1;
-            Gdiplus::Bitmap dst(w, h, PixelFormat24bppRGB);
-            Gdiplus::Graphics g(&dst);
-            g.Clear(Gdiplus::Color(255, 255, 255));
-            g.DrawImage(&src, 0, 0, w, h);
-            HBITMAP hbmp = nullptr;
-            dst.GetHBITMAP(Gdiplus::Color(255, 255, 255), &hbmp);
-            return hbmp;
-        }
-    }
-    return nullptr;
+    HGLOBAL hData = LoadResource(g_hInstance, hRes);
+    if (!hData) return nullptr;
+
+    void* pData = LockResource(hData);
+    DWORD dataSize = SizeofResource(g_hInstance, hRes);
+    if (!pData || dataSize == 0) return nullptr;
+
+    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, dataSize);
+    if (!hMem) return nullptr;
+    void* pMem = GlobalLock(hMem);
+    if (!pMem) { GlobalFree(hMem); return nullptr; }
+    memcpy(pMem, pData, dataSize);
+    GlobalUnlock(hMem);
+
+    IStream* pStream = nullptr;
+    if (CreateStreamOnHGlobal(hMem, TRUE, &pStream) != S_OK) return nullptr;
+
+    Gdiplus::Bitmap src(pStream, FALSE);
+    pStream->Release();
+    if (src.GetLastStatus() != Gdiplus::Ok) return nullptr;
+
+    int h = 30;
+    int w = (int)(src.GetWidth() * h / (double)src.GetHeight());
+    if (w < 1) w = 1;
+    Gdiplus::Bitmap dst(w, h, PixelFormat24bppRGB);
+    Gdiplus::Graphics g(&dst);
+    g.Clear(Gdiplus::Color(255, 255, 255));
+    g.DrawImage(&src, 0, 0, w, h);
+    HBITMAP hbmp = nullptr;
+    dst.GetHBITMAP(Gdiplus::Color(255, 255, 255), &hbmp);
+    return hbmp;
 }
 
 void UpdateServerUI(ServerInfo& srv, int idx)
