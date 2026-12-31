@@ -345,13 +345,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                     SYSTEMTIME st;
                     GetLocalTime(&st);
                     static const wchar_t* months[] = {
-                        L"January", L"February", L"March", L"April", L"May", L"June",
-                        L"July", L"August", L"September", L"October", L"November", L"December"
+                        L"Jan", L"Feb", L"Mar", L"Apr", L"May", L"Jun",
+                        L"Jul", L"Aug", L"Sep", L"Oct", L"Nov", L"Dec"
                     };
                     wchar_t date[64];
                     swprintf_s(date, L"%02d-%s-%02d", st.wDay, months[st.wMonth - 1], st.wYear % 100);
                     wchar_t text[256];
-                    swprintf_s(text, L"Author : Raghavendra Prasad\nversion: 1.0\nDate: %s", date);
+                    swprintf_s(text, L"Author : Raghavendra Prasad\nVersion: %s\nDate: %s", APP_VERSION_STR, date);
                     MessageBoxW(hWnd, text, L"About Local AI Stack Utility", MB_OK | MB_ICONINFORMATION);
                 }
                 break;
